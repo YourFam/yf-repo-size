@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
-import { stat } from "node:fs/promises";
+import { mkdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { helpText, parseArgs } from "./args.js";
 import { paint } from "./color.js";
 import { CliError } from "./errors.js";
+import { formatConsole } from "./format-console.js";
+import { formatMarkdown } from "./format-md.js";
 import { defaultGit, scanLocal } from "./scan-local.js";
 import { parseRemoteTarget, scanRemote } from "./scan-remote.js";
 
@@ -189,9 +191,8 @@ export function formatCliError(message, color) {
 }
 
 /**
- * Human formatting arrives in the formatter. Until then stdout is the JSON report.
  * @param {string[]} argv
- * @param {Partial<ReturnType<typeof defaultDeps>> & { findRepoSize?: typeof findRepoSize }} [overrides]
+ * @param {Partial<ReturnType<typeof defaultDeps>> & { findRepoSize?: typeof findRepoSize, platform?: NodeJS.Platform }} [overrides]
  * @returns {Promise<number>}
  */
 export async function main(argv, overrides = {}) {
@@ -220,9 +221,29 @@ export async function main(argv, overrides = {}) {
     fetch: deps.fetch,
     fs: deps.fs,
   });
-  const json = `${JSON.stringify(report, null, 2)}\n`;
-  if (deps.stdout && typeof deps.stdout.write === "function") deps.stdout.write(json);
-  else deps.log(json);
+
+  const writeOut = (text) => {
+    if (deps.stdout && typeof deps.stdout.write === "function") deps.stdout.write(text);
+    else deps.log(text);
+  };
+  if (args.json) writeOut(`${JSON.stringify(report, null, 2)}\n`);
+  else writeOut(`${formatConsole(report, { color, platform: deps.platform ?? process.platform })}\n`);
+
+  if (args.md) {
+    const mdPath = path.resolve(deps.cwd, args.md);
+    try {
+      await mkdir(path.dirname(mdPath), { recursive: true });
+      await writeFile(mdPath, formatMarkdown(report), "utf8");
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new CliError(`Cannot write --md file: ${args.md}\n${detail}\nSee yf-repo-size --help`);
+    }
+    const wroteColor = !args.noColor && Boolean((args.json ? deps.stderr : deps.stdout)?.isTTY);
+    const line = `${paint(wroteColor, "note", "wrote")}  ${paint(wroteColor, "path", mdPath)}\n`;
+    const sink = args.json ? deps.stderr : deps.stdout;
+    if (sink && typeof sink.write === "function") sink.write(line);
+    else deps.err(line.trimEnd());
+  }
   return 0;
 }
 
