@@ -190,6 +190,51 @@ test("fake fs and git keep LFS inside git and do not add it twice", async () => 
   assert.equal(local.history.mode, "off");
 });
 
+test("a linked worktree counts the shared git directory once", async () => {
+  const root = path.join(tmpdir(), "yf-repo-size-linked");
+  const fs = memfs(root, {
+    ".git": { kind: "dir" },
+    ".git/HEAD": { kind: "file", data: "ref: refs/heads/main\n" },
+    ".git/worktrees": { kind: "dir" },
+    ".git/worktrees/feature": { kind: "dir" },
+    ".git/worktrees/feature/HEAD": { kind: "file", data: "ref: refs/heads/feature\n" },
+    "src": { kind: "dir" },
+    "src/app.js": { kind: "file", data: "console.log(1)\n" },
+  });
+  const git = async (args) => {
+    if (args[0] === "rev-parse" && args[1] === "--is-inside-work-tree") return ok("true\n");
+    if (args[0] === "rev-parse" && args[1] === "--show-toplevel") return ok(`${path.resolve(root)}\n`);
+    if (args[0] === "rev-parse" && args[1] === "--git-dir") return ok(".git/worktrees/feature\n");
+    if (args[0] === "rev-parse" && args[1] === "--git-common-dir") return ok(".git\n");
+    if (args[0] === "count-objects") return ok("size: 0\nsize-pack: 0\n");
+    if (args[0] === "ls-files") return ok("src/app.js\0");
+    if (args[0] === "check-ignore") return ok("", { code: 1 });
+    if (args[0] === "rev-list") return ok("");
+    return { code: 1, stdout: "", stderr: "no", missing: false };
+  };
+  const { local } = await scanLocal(root, { fs, git, history: "off" });
+  assert.equal(local.worktree.linked, true);
+  assert.match(local.worktree.sharedGitPath, /\/\.git$/);
+  assert.equal(local.totalBytes, local.git.totalBytes + local.nonGit.totalBytes);
+  assert.equal(local.nonGit.trackedBytes, Buffer.byteLength("console.log(1)\n"));
+  assert.ok(local.git.totalBytes >= Buffer.byteLength("ref: refs/heads/main\n"));
+});
+
+test("a directory with no git repository keeps the whole total in non-git", async () => {
+  const root = path.join(tmpdir(), "yf-repo-size-plain");
+  const fs = memfs(root, {
+    "notes.txt": { kind: "file", data: "abc" },
+  });
+  const git = async () => ({ code: 128, stdout: "", stderr: "not a git repository", missing: false });
+  const { local, warnings } = await scanLocal(root, { fs, git, history: "off" });
+  assert.equal(local.git, null);
+  assert.equal(local.nonGit.trackedBytes, 0);
+  assert.equal(local.nonGit.ignoredBytes, 0);
+  assert.equal(local.nonGit.untrackedBytes, 3);
+  assert.equal(local.totalBytes, local.nonGit.totalBytes);
+  assert.ok(warnings.some((warning) => warning.code === "not-a-repository"));
+});
+
 test("a small git fixture counts LFS once inside git", async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "yf-repo-size-"));
   try {
