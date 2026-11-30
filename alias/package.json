@@ -1,0 +1,44 @@
+{
+  "name": "yf-repo-size",
+  "version": "0.1.0",
+  "description": "Unscoped alias of @yourfam/yf-repo-size — where the bytes of a repository live",
+  "type": "module",
+  "bin": {
+    "yf-repo-size": "bin/yf-repo-size.js"
+  },
+  "files": [
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "git",
+    "repository",
+    "size",
+    "cli",
+    "lfs"
+  ],
+  "author": {
+    "name": "YourFam",
+    "email": "kamal@yourfam.co",
+    "url": "https://github.com/YourFam"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YourFam/yf-repo-size.git",
+    "directory": "alias"
+  },
+  "bugs": {
+    "url": "https://github.com/YourFam/yf-repo-size/issues"
+  },
+  "homepage": "https://github.com/YourFam/yf-repo-size#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@yourfam/yf-repo-size": "0.1.0"
+  }
+}
