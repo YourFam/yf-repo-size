@@ -1,6 +1,6 @@
 {
   "name": "yf-repo-size",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unscoped alias of @yourfam/yf-repo-size — where the bytes of a repository live",
   "type": "module",
   "bin": {
@@ -39,6 +39,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@yourfam/yf-repo-size": "0.1.0"
+    "@yourfam/yf-repo-size": "0.1.1"
   }
 }

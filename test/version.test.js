@@ -7,7 +7,7 @@ const root = JSON.parse(readFileSync(new URL("../package.json", import.meta.url)
 const alias = JSON.parse(readFileSync(new URL("../alias/package.json", import.meta.url), "utf8"));
 
 test("the three version strings are equal", () => {
-  assert.equal(root.version, "0.1.0");
+  assert.equal(root.version, "0.1.1");
   assert.equal(alias.version, root.version);
   assert.equal(alias.dependencies["@yourfam/yf-repo-size"], root.version);
   assert.equal(version, root.version);

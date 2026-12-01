@@ -1,6 +1,6 @@
 {
   "name": "@yourfam/yf-repo-size",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Where the bytes of a repository live: local disk split beside the remote host size",
   "type": "module",
   "main": "src/index.js",
