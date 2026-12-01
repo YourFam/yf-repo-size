@@ -72,7 +72,17 @@ yf-repo-size acme/webapp --ref main
 
 A public repo needs no token. A private one does. There is no `--token` flag. The value is not printed and not written into `--md`.
 
-**GitHub.** Create a fine-grained personal access token at <https://github.com/settings/personal-access-tokens>. Give it access to that repository and **Contents: Read**. A classic token with the `repo` scope also works. Put it in `GITHUB_TOKEN`.
+**GitHub.** One classic token is enough for every private repository that account can read. The command reads a single `GITHUB_TOKEN`.
+
+1. Open your profile photo, then **Settings**.
+2. In the left sidebar, open **Developer settings**.
+3. Open **Personal access tokens**, then **Tokens (classic)**.
+4. Choose **Generate new token**, then **Generate new token (classic)**. The page is <https://github.com/settings/tokens/new>.
+5. Set a note, such as `yf-repo-size`, and an expiration.
+6. Under **Select scopes**, check only **repo** (“Full control of private repositories”). GitHub also checks the smaller boxes under it. Leave workflow, packages, and admin:org unchecked.
+7. Generate the token and copy it. GitHub shows it once.
+
+A fine-grained token also works: <https://github.com/settings/personal-access-tokens>, with the repositories you choose and **Contents: Read**. Choose **All repositories** on that page if the one token should cover the account.
 
 **GitLab.** Create a personal access token with the `read_api` scope. On gitlab.com that page is <https://gitlab.com/-/user_settings/personal_access_tokens>. On a self-managed host, open the same page on that instance. Put it in `GITLAB_TOKEN`. The command uses the host from `origin` or `--remote`.
 
@@ -81,14 +91,14 @@ Bitbucket, Azure DevOps, and other hosts have no size API here, so a token does 
 Git Bash, for this terminal only:
 
 ```bash
-export GITHUB_TOKEN=github_pat_...
+export GITHUB_TOKEN=ghp_...
 yf-repo-size
 ```
 
 PowerShell, for this terminal only:
 
 ```powershell
-$env:GITHUB_TOKEN = "github_pat_..."
+$env:GITHUB_TOKEN = "ghp_..."
 yf-repo-size
 ```
 
