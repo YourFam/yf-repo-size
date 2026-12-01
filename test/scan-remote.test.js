@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { CliError } from "../src/errors.js";
+import { formatConsole } from "../src/format-console.js";
 import { findRepoSize } from "../src/index.js";
 import { parseRemoteTarget, scanRemote } from "../src/scan-remote.js";
 
@@ -124,7 +127,75 @@ test("a missing repository is a CliError and the token is not in the message", a
       assert.ok(err instanceof CliError);
       assert.equal(err.exitCode, 1);
       assert.match(err.message, /Repository not found: github.com\/acme\/missing/);
+      assert.match(err.message, /token cannot see this repository/);
       assert.equal(err.message.includes("secret-token"), false);
+      return true;
+    },
+  );
+});
+
+test("a 404 without a token names the private-repository case", async () => {
+  const fetchImpl = async () => ({ ok: false, status: 404, async json() { return {}; } });
+  await assert.rejects(
+    () => scanRemote(parseRemoteTarget("acme/missing"), { fetch: fetchImpl }),
+    (err) => {
+      assert.ok(err instanceof CliError);
+      assert.match(err.message, /Private repositories return 404 without a token/);
+      assert.match(err.message, /GITHUB_TOKEN/);
+      return true;
+    },
+  );
+});
+
+test("a local checkout still reports when origin returns 404", async () => {
+  const dir = await mkdtemp(`${tmpdir()}/yf-repo-size-origin-`);
+  let revParse = 0;
+  try {
+    const report = await findRepoSize(dir, {
+      history: "off",
+      githubToken: "",
+      gitlabToken: "",
+      env: {},
+      git: async (args) => {
+        const key = args.join(" ");
+        if (key === "rev-parse --is-inside-work-tree") {
+          revParse += 1;
+          if (revParse === 1) return { code: 0, stdout: "true\n", stderr: "" };
+          return { code: 128, stdout: "", stderr: "not a repo" };
+        }
+        if (key === "remote get-url origin") {
+          return { code: 0, stdout: "https://github.com/YourFam/monorepo.git\n", stderr: "" };
+        }
+        return { code: 1, stdout: "", stderr: `unexpected ${key}` };
+      },
+      fetch: async () => ({ ok: false, status: 404, async json() { return {}; } }),
+    });
+    assert.ok(report.local);
+    assert.equal(report.remote, null);
+    const warning = report.warnings.find((item) => item.code === "remote-unavailable");
+    assert.ok(warning);
+    assert.match(warning.message, /github.com\/YourFam\/monorepo/);
+    assert.match(warning.message, /GITHUB_TOKEN/);
+    assert.match(warning.message, /Remote size was not measured/);
+    const text = formatConsole(report, { color: false, platform: "linux" });
+    assert.match(text, /Remote size was not measured/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("a remote-only target still exits on a 404", async () => {
+  await assert.rejects(
+    () => findRepoSize("YourFam/monorepo", {
+      githubToken: "",
+      gitlabToken: "",
+      env: {},
+      fetch: async () => ({ ok: false, status: 404, async json() { return {}; } }),
+    }),
+    (err) => {
+      assert.ok(err instanceof CliError);
+      assert.equal(err.exitCode, 1);
+      assert.match(err.message, /Repository not found: github.com\/YourFam\/monorepo/);
       return true;
     },
   );

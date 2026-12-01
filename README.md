@@ -68,7 +68,7 @@ yf-repo-size
 yf-repo-size acme/webapp --ref main
 ```
 
-Private GitHub repos use `GITHUB_TOKEN`. Private GitLab repos use `GITLAB_TOKEN`. The token is not a flag, and it is not printed or written into `--md`.
+Private GitHub repos use `GITHUB_TOKEN`. Private GitLab repos use `GITLAB_TOKEN`. The token is not a flag, and it is not printed or written into `--md`. A missing token makes a private project look like a 404. On a local path the report still prints, with `remote` null and a warning. A remote-only target exits 1.
 
 From Node, `findRepoSize(target, options)` in `@yourfam/yf-repo-size` returns the same object the CLI prints as JSON. `schemaVersion` is `1`.
 
@@ -94,7 +94,7 @@ yf-repo-size --help
 yf-repo-size D:\work\webapp --top 20 --md D:\work\webapp\devDocs\size.md
 ```
 
-`--version` wins over every other flag. A partial history or a partial walk still exits 0, and the warning is in the report. Unknown flags, a missing `--md` path, a host API failure, and an unwritable `--md` path exit 1.
+`--version` wins over every other flag. A partial history, a partial walk, or a failed origin lookup on a local path still exits 0, and the warning is in the report. A remote-only target that the host API cannot read exits 1. Unknown flags, a missing `--md` path, and an unwritable `--md` path exit 1.
 
 History defaults to a cap of 2,000,000 objects or 60 seconds. The working-tree walk includes ignored directories such as `node_modules` and stops after 5 minutes if it is still going. GitHub warns above 50 MiB and rejects above 100 MiB. `gitlab.com` rejects at or above 100 MiB and has no warn step. GitLab does not return tree sizes, so that half of the remote report is omitted on purpose.
 

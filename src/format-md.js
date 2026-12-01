@@ -74,7 +74,7 @@ export function formatMarkdown(report) {
   if (report.remote) parts.push(remoteMarkdown(report.remote, report.top));
 
   const extras = report.warnings.filter((warning) =>
-    ["no-origin", "host-unsupported", "gitlab-self-managed-limit", "remote-tree-missing", "walk-partial", "git-missing", "not-a-repository"].includes(warning.code),
+    ["no-origin", "host-unsupported", "gitlab-self-managed-limit", "remote-tree-missing", "remote-unavailable", "walk-partial", "git-missing", "not-a-repository"].includes(warning.code),
   );
   if (extras.length) {
     parts.push(extras.map((warning) => `<p>${span("warn", warning.message)}</p>`).join("\n"));

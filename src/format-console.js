@@ -166,7 +166,8 @@ export function formatConsole(report, opts = {}) {
       warning.code === "no-origin" ||
       warning.code === "host-unsupported" ||
       warning.code === "gitlab-self-managed-limit" ||
-      warning.code === "remote-tree-missing"
+      warning.code === "remote-tree-missing" ||
+      warning.code === "remote-unavailable"
     ) {
       lines.push(paint(color, "warn", warning.message));
     }

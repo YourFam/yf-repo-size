@@ -96,17 +96,22 @@ function fromHost(host, projectPath) {
 }
 
 /**
+ * GitHub and GitLab both answer 404 for a private project when no token is sent.
  * @param {number} status
  * @param {string} slug
+ * @param {boolean} hasToken
  */
-function hostError(status, slug) {
+function hostError(status, slug, hasToken) {
   if (status === 401 || status === 403) {
     return new CliError(
       `Host refused access to ${slug}. Set GITHUB_TOKEN or GITLAB_TOKEN for a private repository.\nSee yf-repo-size --help`,
     );
   }
   if (status === 404) {
-    return new CliError(`Repository not found: ${slug}\nSee yf-repo-size --help`);
+    const hint = hasToken
+      ? "The token cannot see this repository, or it does not exist."
+      : "Private repositories return 404 without a token. Set GITHUB_TOKEN or GITLAB_TOKEN.";
+    return new CliError(`Repository not found: ${slug}.\n${hint}\nSee yf-repo-size --help`);
   }
   return new CliError(`Host API failure (${status}) for ${slug}.\nSee yf-repo-size --help`);
 }
@@ -116,8 +121,9 @@ function hostError(status, slug) {
  * @param {string} url
  * @param {Record<string, string>} headers
  * @param {string} slug
+ * @param {boolean} hasToken
  */
-async function getJson(fetchImpl, url, headers, slug) {
+async function getJson(fetchImpl, url, headers, slug, hasToken) {
   let response;
   try {
     response = await fetchImpl(url, { headers });
@@ -125,7 +131,7 @@ async function getJson(fetchImpl, url, headers, slug) {
     const message = err instanceof Error ? err.message : String(err);
     throw new CliError(`Host API failure: ${message}\nSee yf-repo-size --help`);
   }
-  if (!response.ok) throw hostError(response.status, slug);
+  if (!response.ok) throw hostError(response.status, slug, hasToken);
   return response.json();
 }
 
@@ -188,7 +194,7 @@ async function scanGithub(target, options) {
   const headers = githubHeaders(options.githubToken);
   const slug = /** @type {string} */ (target.slug);
   const repoUrl = `https://api.github.com/repos/${target.owner}/${target.repo}`;
-  const repo = await getJson(options.fetch, repoUrl, headers, slug);
+  const repo = await getJson(options.fetch, repoUrl, headers, slug, Boolean(options.githubToken));
   if (typeof repo.size !== "number") {
     throw new CliError(`Host API failure: GitHub did not return a size for ${slug}.\nSee yf-repo-size --help`);
   }
@@ -201,7 +207,7 @@ async function scanGithub(target, options) {
   let topPaths = [];
   let treeTruncated = false;
   try {
-    const tree = await getJson(options.fetch, treeUrl, headers, slug);
+    const tree = await getJson(options.fetch, treeUrl, headers, slug, Boolean(options.githubToken));
     const blobs = Array.isArray(tree.tree)
       ? tree.tree.filter((entry) => entry && entry.type === "blob" && typeof entry.size === "number")
       : [];
@@ -264,7 +270,7 @@ async function scanGitlab(target, options) {
   const slug = /** @type {string} */ (target.slug);
   const project = encodeURIComponent(/** @type {string} */ (target.projectPath));
   const url = `${target.apiBase}/projects/${project}?statistics=true`;
-  const body = await getJson(options.fetch, url, gitlabHeaders(options.gitlabToken), slug);
+  const body = await getJson(options.fetch, url, gitlabHeaders(options.gitlabToken), slug, Boolean(options.gitlabToken));
   const stats = body.statistics;
   if (!stats || typeof stats.repository_size !== "number") {
     throw new CliError(`Host API failure: GitLab did not return statistics for ${slug}.\nSee yf-repo-size --help`);

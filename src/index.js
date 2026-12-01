@@ -160,15 +160,27 @@ export async function findRepoSize(target, options = {}) {
 
   let remote = null;
   if (parsedRemote) {
-    const scanned = await scanRemote(parsedRemote, {
-      ref: options.ref,
-      top,
-      githubToken,
-      gitlabToken,
-      fetch: fetchImpl,
-    });
-    remote = scanned.remote;
-    warnings.push(...scanned.warnings);
+    try {
+      const scanned = await scanRemote(parsedRemote, {
+        ref: options.ref,
+        top,
+        githubToken,
+        gitlabToken,
+        fetch: fetchImpl,
+      });
+      remote = scanned.remote;
+      warnings.push(...scanned.warnings);
+    } catch (err) {
+      if (!(err instanceof CliError)) throw err;
+      const detail = err.message
+        .split("\n")
+        .filter((line) => line !== "See yf-repo-size --help")
+        .join(" ");
+      warnings.push({
+        code: "remote-unavailable",
+        message: `${detail} Remote size was not measured.`,
+      });
+    }
   }
 
   return {
