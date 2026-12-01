@@ -68,9 +68,35 @@ yf-repo-size
 yf-repo-size acme/webapp --ref main
 ```
 
-Private GitHub repos use `GITHUB_TOKEN`. Private GitLab repos use `GITLAB_TOKEN`. The token is not a flag, and it is not printed or written into `--md`. A missing token makes a private project look like a 404. On a local path the report still prints, with `remote` null and a warning. A remote-only target exits 1.
+### Private remotes
 
-From Node, `findRepoSize(target, options)` in `@yourfam/yf-repo-size` returns the same object the CLI prints as JSON. `schemaVersion` is `1`.
+A public repo needs no token. A private one does. There is no `--token` flag. The value is not printed and not written into `--md`.
+
+**GitHub.** Create a fine-grained personal access token at <https://github.com/settings/personal-access-tokens>. Give it access to that repository and **Contents: Read**. A classic token with the `repo` scope also works. Put it in `GITHUB_TOKEN`.
+
+**GitLab.** Create a personal access token with the `read_api` scope. On gitlab.com that page is <https://gitlab.com/-/user_settings/personal_access_tokens>. On a self-managed host, open the same page on that instance. Put it in `GITLAB_TOKEN`. The command uses the host from `origin` or `--remote`.
+
+Bitbucket, Azure DevOps, and other hosts have no size API here, so a token does not help. The report says to clone.
+
+Git Bash, for this terminal only:
+
+```bash
+export GITHUB_TOKEN=github_pat_...
+yf-repo-size
+```
+
+PowerShell, for this terminal only:
+
+```powershell
+$env:GITHUB_TOKEN = "github_pat_..."
+yf-repo-size
+```
+
+Use `GITLAB_TOKEN` the same way. To keep the value for new terminals, add it as a Windows user environment variable, then open a new terminal. Do not commit the token.
+
+A missing token makes a private project look like a 404. On a local path the report still prints, with `remote` null and a warning. A remote-only target exits 1.
+
+From Node, `findRepoSize(target, options)` in `@yourfam/yf-repo-size` returns the same object the CLI prints as JSON. `schemaVersion` is `1`. `options.githubToken` and `options.gitlabToken` override the environment variables.
 
 ## Other arguments
 
