@@ -97,5 +97,13 @@ test("help lists every flag", () => {
     assert.ok(text.includes(flag), flag);
   }
   assert.match(text, /^yf-repo-size /);
+  assert.match(text, /GITHUB_TOKEN/);
+  assert.match(text, /Contents: Read/);
+  assert.match(text, /https:\/\/github\.com\/settings\/personal-access-tokens/);
+  assert.match(text, /GITLAB_TOKEN/);
+  assert.match(text, /read_api/);
+  assert.match(text, /https:\/\/gitlab\.com\/-\/user_settings\/personal_access_tokens/);
+  assert.match(text, /no token flag/);
+  assert.doesNotMatch(text, /--token/);
   assert.doesNotMatch(text, /\x1b\[/);
 });

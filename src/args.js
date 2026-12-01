@@ -183,5 +183,14 @@ export function helpText(opts = {}) {
     row("--full-history", "scan history with no object or time cap"),
     row("--help, -h", "show this help"),
     row("--version, -V", "print the version"),
+    "",
+    title("Environment"),
+    row("GITHUB_TOKEN", "private GitHub repo. Fine-grained PAT, Contents: Read"),
+    `    ${note("https://github.com/settings/personal-access-tokens")}`,
+    `    ${note("A classic token with the repo scope also works.")}`,
+    row("GITLAB_TOKEN", "private GitLab project, including self-managed. read_api"),
+    `    ${note("https://gitlab.com/-/user_settings/personal_access_tokens")}`,
+    `    ${note("On a self-managed host, create the token on that instance.")}`,
+    `    ${note("Set the variable in the shell. There is no token flag.")}`,
   ].join("\n");
 }
