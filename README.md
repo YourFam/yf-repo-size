@@ -119,6 +119,7 @@ From Node, `findRepoSize(target, options)` in `@yourfam/yf-repo-size` returns th
 | `--top <n>` | Length of each top list. Default: 10. `0` is an error. |
 | `--md <path>` | Write the colored report to this markdown file. The path is required. |
 | `--json` | JSON on stdout, raw bytes, no color. Can be combined with `--md`. |
+| `--short` | Console only: four local lines and four remote lines. The scan is unchanged. JSON and `--md` stay full. |
 | `--no-color` | Plain console text. The markdown file stays colored. |
 | `--no-history` | Skip the history blob list. |
 | `--full-history` | Scan history with no object or time cap. |

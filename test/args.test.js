@@ -86,6 +86,7 @@ test("help lists every flag", () => {
     "--top",
     "--md",
     "--json",
+    "--short",
     "--no-color",
     "--no-history",
     "--full-history",

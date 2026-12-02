@@ -6,6 +6,7 @@ import { CliError } from "./errors.js";
  * @property {boolean} help
  * @property {boolean} version
  * @property {boolean} json
+ * @property {boolean} short
  * @property {boolean} noColor
  * @property {string | null} md
  * @property {string | null} remote
@@ -41,6 +42,7 @@ export function parseArgs(argv) {
   }
 
   let json = false;
+  let short = false;
   let noColor = false;
   /** @type {string | null} */
   let md = null;
@@ -76,6 +78,9 @@ export function parseArgs(argv) {
     if (flag === "--json") {
       if (inline != null) usage(`Unknown flag: ${a}`);
       json = true;
+    } else if (flag === "--short") {
+      if (inline != null) usage(`Unknown flag: ${a}`);
+      short = true;
     } else if (flag === "--no-color") {
       if (inline != null) usage(`Unknown flag: ${a}`);
       noColor = true;
@@ -125,6 +130,7 @@ export function parseArgs(argv) {
     help: false,
     version: false,
     json,
+    short,
     noColor,
     md,
     remote,
@@ -144,6 +150,7 @@ function base(patch) {
     help: false,
     version: false,
     json: false,
+    short: false,
     noColor: false,
     md: null,
     remote: null,
@@ -178,6 +185,7 @@ export function helpText(opts = {}) {
     row("--top <n>", "length of each top list. Default: 10"),
     row("--md <path>", "write the colored report to this markdown file"),
     row("--json", "JSON on stdout, raw bytes, no color"),
+    row("--short", "four local lines and four remote lines"),
     row("--no-color", "plain console text. The markdown file stays colored"),
     row("--no-history", "skip the history blob list"),
     row("--full-history", "scan history with no object or time cap"),

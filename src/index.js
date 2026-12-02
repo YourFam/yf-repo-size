@@ -239,7 +239,7 @@ export async function main(argv, overrides = {}) {
     else deps.log(text);
   };
   if (args.json) writeOut(`${JSON.stringify(report, null, 2)}\n`);
-  else writeOut(`${formatConsole(report, { color, platform: deps.platform ?? process.platform })}\n`);
+  else writeOut(`${formatConsole(report, { color, platform: deps.platform ?? process.platform, short: args.short })}\n`);
 
   if (args.md) {
     const mdPath = path.resolve(deps.cwd, args.md);

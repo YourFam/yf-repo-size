@@ -89,6 +89,51 @@ test("console color is absent when color is off, and windows paths use backslash
   assert.match(colored, /design\/archive\.zip/);
 });
 
+test("--short prints four local lines and four remote lines", () => {
+  const text = formatConsole(report, { color: false, platform: "win32", short: true });
+  const [localBlock, remoteBlock, extra] = text.split("\n\n");
+  assert.equal(extra, undefined);
+  assert.equal(localBlock.split("\n").length, 4);
+  assert.equal(remoteBlock.split("\n").length, 4);
+  assert.match(localBlock, /^LOCAL  D:\\work\\webapp/);
+  assert.match(localBlock, /Total/);
+  assert.match(localBlock, /Git/);
+  assert.match(localBlock, /Non-git/);
+  assert.match(localBlock, /tracked 70 B, untracked 10 B, ignored 20 B/);
+  assert.match(remoteBlock, /^REMOTE  github.com\/acme\/webapp/);
+  assert.match(remoteBlock, /Git repo size/);
+  assert.match(remoteBlock, /Tree size/);
+  assert.match(remoteBlock, /Above the tip/);
+  assert.match(remoteBlock, /hourly, may be stale/);
+  assert.doesNotMatch(text, /TOP DIRECTORIES/);
+  assert.doesNotMatch(text, /\x1b\[/);
+});
+
+test("--short uses LFS and project storage for GitLab", () => {
+  const text = formatConsole(
+    {
+      ...report,
+      remote: {
+        ...report.remote,
+        host: "gitlab",
+        slug: "gitlab.com/acme/webapp",
+        treeBytes: null,
+        aboveTipBytes: null,
+        treeTruncated: null,
+        lfsBytes: 30,
+        projectStorageBytes: 2000,
+        topPaths: [],
+      },
+    },
+    { color: false, platform: "linux", short: true },
+  );
+  const remoteBlock = text.split("\n\n")[1];
+  assert.equal(remoteBlock.split("\n").length, 4);
+  assert.match(remoteBlock, /LFS/);
+  assert.match(remoteBlock, /Project storage/);
+  assert.doesNotMatch(remoteBlock, /Tree size/);
+});
+
 test("markdown keeps color spans and forward slashes", () => {
   const md = formatMarkdown(report);
   assert.match(md, /style="color:/);
@@ -145,4 +190,26 @@ test("--json stays raw bytes and still writes colored markdown", async () => {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("--short shortens the console and leaves JSON full", async () => {
+  const out = [];
+  const code = await main(["node", "yf-repo-size", "--short"], {
+    stdout: { isTTY: false, write: (chunk) => out.push(String(chunk)) },
+    findRepoSize: async () => report,
+  });
+  assert.equal(code, 0);
+  const text = out.join("");
+  assert.equal(text.trim().split("\n\n").length, 2);
+  assert.doesNotMatch(text, /TOP DIRECTORIES/);
+
+  const jsonOut = [];
+  const jsonCode = await main(["node", "yf-repo-size", "--json", "--short"], {
+    stdout: { isTTY: false, write: (chunk) => jsonOut.push(String(chunk)) },
+    findRepoSize: async () => report,
+  });
+  assert.equal(jsonCode, 0);
+  const parsed = JSON.parse(jsonOut.join(""));
+  assert.equal(parsed.local.totalBytes, 300);
+  assert.equal(parsed.local.topDirectories.length, 3);
 });

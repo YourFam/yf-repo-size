@@ -83,11 +83,12 @@ function limitPhrase(limit, rule) {
 
 /**
  * @param {import("./report.js").RepoSizeReport} report
- * @param {{ color?: boolean, platform?: NodeJS.Platform }} [opts]
+ * @param {{ color?: boolean, platform?: NodeJS.Platform, short?: boolean }} [opts]
  */
 export function formatConsole(report, opts = {}) {
   const color = Boolean(opts.color);
   const platform = opts.platform ?? process.platform;
+  if (opts.short) return formatShort(report, color, platform);
   const rule = limitRule(report);
   /** @type {string[]} */
   const lines = [];
@@ -174,6 +175,108 @@ export function formatConsole(report, opts = {}) {
   }
 
   return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * Four local lines and four remote lines. The scan is unchanged.
+ * @param {import("./report.js").RepoSizeReport} report
+ * @param {boolean} color
+ * @param {NodeJS.Platform} platform
+ */
+function formatShort(report, color, platform) {
+  return [...shortLocal(report, color, platform), "", ...shortRemote(report, color)].join("\n");
+}
+
+/**
+ * @param {import("./report.js").RepoSizeReport} report
+ * @param {boolean} color
+ * @param {NodeJS.Platform} platform
+ */
+function shortLocal(report, color, platform) {
+  const local = report.local;
+  if (!local) {
+    return [
+      paint(color, "title", "LOCAL"),
+      summaryLine(color, 2, "Total", "—", "", "note", "headline"),
+      summaryLine(color, 2, "Git", "—", "", "git", "git"),
+      summaryLine(color, 2, "Non-git", "—", "no local checkout", "note", "headline"),
+    ];
+  }
+  const gitNote = local.worktree.linked
+    ? "shared, counted once"
+    : warningNote(report, [
+        ["git-missing", "git is not on PATH"],
+        ["not-a-repository", "no .git here"],
+      ]);
+  const totalNote = warningNote(report, [["walk-partial", "walk stopped early"]]);
+  const split = `tracked ${formatBytes(local.nonGit.trackedBytes)}, untracked ${formatBytes(local.nonGit.untrackedBytes)}, ignored ${formatBytes(local.nonGit.ignoredBytes)}`;
+  return [
+    `${paint(color, "title", "LOCAL")}  ${paint(color, "path", displayPath(local.path, platform))}`,
+    summaryLine(color, 2, "Total", formatBytes(local.totalBytes), totalNote, "note", "headline"),
+    summaryLine(color, 2, "Git", local.git ? formatBytes(local.git.totalBytes) : "—", local.git ? gitNote : gitNote || "no .git here", "git", "git"),
+    summaryLine(color, 2, "Non-git", formatBytes(local.nonGit.totalBytes), split, "note", "headline"),
+  ];
+}
+
+/**
+ * @param {import("./report.js").RepoSizeReport} report
+ * @param {boolean} color
+ */
+function shortRemote(report, color) {
+  const remote = report.remote;
+  if (!remote) {
+    const why = warningNote(report, [
+      ["remote-unavailable", "not measured"],
+      ["no-origin", "no origin"],
+      ["host-unsupported", "host has no size API"],
+    ]);
+    return [
+      paint(color, "title", "REMOTE"),
+      summaryLine(color, 2, "Git repo size", "—", why, "remote", "remote"),
+      summaryLine(color, 2, "Tree size", "—", "", "remote", "remote"),
+      summaryLine(color, 2, "Above the tip", "—", "", "remote", "remote"),
+    ];
+  }
+  const header = `${paint(color, "title", "REMOTE")}  ${paint(color, "remote", remote.slug)}  ${paint(color, "note", "@")} ${paint(color, "path", remote.ref)}`;
+  const fresh = remote.host === "github" ? "hourly, may be stale" : "may be stale";
+  const gitValue = remote.gitRepoBytes == null ? "—" : formatBytes(remote.gitRepoBytes);
+  const gitLine = summaryLine(color, 2, "Git repo size", gitValue, fresh, "remote", "remote");
+  if (remote.host === "gitlab") {
+    return [
+      header,
+      gitLine,
+      summaryLine(color, 2, "LFS", remote.lfsBytes == null ? "—" : formatBytes(remote.lfsBytes), "not inside git repo size", "remote", "remote"),
+      summaryLine(
+        color,
+        2,
+        "Project storage",
+        remote.projectStorageBytes == null ? "—" : formatBytes(remote.projectStorageBytes),
+        "not the git size",
+        "note",
+        "note",
+      ),
+    ];
+  }
+  const treeValue = remote.treeBytes == null ? "—" : formatBytes(remote.treeBytes);
+  const treeNote = remote.treeBytes == null ? "" : remote.treeTruncated ? "truncated" : `raw blob bytes at ${remote.ref}`;
+  const above = remote.aboveTipBytes == null ? "—" : formatBytes(remote.aboveTipBytes);
+  return [
+    header,
+    gitLine,
+    summaryLine(color, 2, "Tree size", treeValue, treeNote, "remote", "remote"),
+    summaryLine(color, 2, "Above the tip", above, above === "—" ? "" : "packed host size minus raw tree", "remote", "remote"),
+  ];
+}
+
+/**
+ * @param {import("./report.js").RepoSizeReport} report
+ * @param {Array<[string, string]>} pairs
+ */
+function warningNote(report, pairs) {
+  for (const [code, note] of pairs) {
+    if (report.warnings.some((warning) => warning.code === code)) return note;
+  }
+  return "";
 }
 
 /**
